@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Robux Surfer</title>
+    
+    <!-- Google AdMob -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5750429904299181"
+     crossorigin="anonymous"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Arial Black', Arial, sans-serif;
+            overflow: hidden;
+            background: #000;
+            touch-action: none;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+
+        #gameContainer {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(180deg, #87CEEB 0%, #4A90E2 50%, #2C5F8D 100%);
+        }
+
+        #gameCanvas {
+            display: block;
+            max-width: 100%;
+            max-height: 100%;
+            border: 5px solid #FFD700;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.6);
+        }
+
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px;
+            pointer-events: none;
+        }
+
+        #score {
+            font-size: 32px;
+            color: #FFD700;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 1),
+                         4px 4px 8px rgba(0,0,0,0.9);
+            font-weight: bold;
+            display: inline-block;
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255,255,255,0.8),
+                         3px 3px 6px rgba(0,0,0,0.8);
+            text-align: center;
+        }
+
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            border-radius: 30px;
+            text-align: center;
+            transition: transform 0.3s;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            border: 5px solid #FFD700;
+            pointer-events: none;
+            min-width: 300px;
+        }
+
+        #gameOver.show {
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: all;
+        }
+
+        #gameOver h1 {
+            color: #fff;
+            margin-bottom: 20px;
+            font-size: 48px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+        }
+
+        #gameOver p {
+            font-size: 28px;
+            margin: 15px 0;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        #restartBtn {
+            margin-top: 25px;
+            padding: 18px 50px;
+            font-size: 28px;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #000;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            transition: all 0.3s;
+        }
+
+        #restartBtn:active {
+            transform: scale(0.95);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+        }
+
+        #combo {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 42px;
+            color: #ff6b6b;
+            text-shadow: 0 0 25px rgba(255, 107, 107, 1),
+                         4px 4px 8px rgba(0,0,0,0.9);
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        #instructions {
+            position: absolute;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 16px;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255,255,255,0.8),
+                         3px 3px 6px rgba(0,0,0,0.8);
+            text-align: center;
+            pointer-events: none;
+        }
+
+        #combo.show {
+            opacity: 1;
+            animation: comboShake 0.5s;
+        }
+
+        @keyframes comboShake {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            25% { transform: translateX(-50%) scale(1.2) rotate(-5deg); }
+            75% { transform: translateX(-50%) scale(1.2) rotate(5deg); }
+        }
+        
+        #adContainer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(0,0,0,0.8);
+            padding: 5px;
+            text-align: center;
+            z-index: 1000;
+            max-height: 60px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="600" height="800"></canvas>
+        <div id="ui">
+            <div id="score">⭐ 0 | 💰 0</div>
+            <div id="combo">COMBO x0</div>
+            <div id="instructions">
+                👆 SWIPE UP: JUMP 👆<br>
+                👈 SWIPE LEFT/RIGHT: CHANGE LANE 👉
+            </div>
+        </div>
+    </div>
+    
+    <div id="gameOver">
+        <h1>💥 GAME OVER! 💥</h1>
+        <p id="finalScore">Score: 0</p>
+        <p id="finalRobux">R Coins: 0</p>
+        <p id="bestCombo">Best Combo: 0x</p>
+        <button id="restartBtn">🎮 PLAY AGAIN 🎮</button>
+    </div>
+    
+    <!-- Ad Banner -->
+    <div id="adContainer">
+        <ins class="adsbygoogle"
+             style="display:inline-block;width:250px;height:50px"
+             data-ad-client="ca-pub-5750429904299181"
+             data-ad-slot="9333117690"></ins>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Responsive canvas
+        function resizeCanvas() {
+            const container = document.getElementById('gameContainer');
+            const containerWidth = container.clientWidth;
+            const containerHeight = container.clientHeight;
+            const aspectRatio = 600 / 800;
+            
+            let newWidth = containerWidth;
+            let newHeight = containerWidth / aspectRatio;
+            
+            if (newHeight > containerHeight) {
+                newHeight = containerHeight;
+                newWidth = containerHeight * aspectRatio;
+            }
+            
+            canvas.style.width = newWidth + 'px';
+            canvas.style.height = newHeight + 'px';
+        }
+        
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        
+        // Lane system (like Subway Surfers)
+        const LANES = {
+            LEFT: 0,
+            CENTER: 1,
+            RIGHT: 2
+        };
+        
+        const lanePositions = [150, 270, 390]; // X positions for each lane
+        
+        // Particle system
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 10;
+                this.vy = (Math.random() - 0.5) * 10 - 3;
+                this.life = 1;
+                this.color = color;
+                this.size = Math.random() * 8 + 4;
+            }
+            
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.4;
+                this.life -= 0.025;
+            }
+            
+            draw() {
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+        
+        // Game state
+        let gameRunning = true;
+        let score = 0;
+        let robuxCollected = 0;
+        let gameSpeed = 8;
+        let frameCount = 0;
+        let particles = [];
+        let combo = 0;
+        let maxCombo = 0;
+        let comboTimer = 0;
+        
+        // Player
+        const player = {
+            lane: LANES.CENTER,
+            targetX: lanePositions[LANES.CENTER],
+            x: lanePositions[LANES.CENTER],
+            y: 580,
+            width: 50,
+            height: 65,
+            velocityY: 0,
+            jumping: false,
+            gravity: 1.4,
+            jumpPower: -20,
+            moveSpeed: 15
+        };
+        
+        let trains = [];
+        let robuxCoins = [];
+        let trackLines = [];
+        
+        // Create track lines for 3D effect
+        for (let i = 0; i < 20; i++) {
+            trackLines.push({
+                y: i * 50,
+                opacity: 1
+            });
+        }
+        
+        // Touch/swipe handling
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchStartTime = 0;
+        
+        function handleSwipe(deltaX, deltaY, deltaTime) {
+            if (deltaTime > 300) return; // Too slow
+            
+            const absX = Math.abs(deltaX);
+            const absY = Math.abs(deltaY);
+            
+            if (absY > absX && absY > 50) {
+                // Vertical swipe
+                if (deltaY < 0) {
+                    jump(); // Swipe up
+                }
+            } else if (absX > absY && absX > 30) {
+                // Horizontal swipe
+                if (deltaX > 0) {
+                    moveRight();
+                } else {
+                    moveLeft();
+                }
+            }
+        }
+        
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+            touchStartTime = Date.now();
+        });
+        
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            const touchEndX = e.changedTouches[0].clientX;
+            const touchEndY = e.changedTouches[0].clientY;
+            const touchEndTime = Date.now();
+            
+            const deltaX = touchEndX - touchStartX;
+            const deltaY = touchEndY - touchStartY;
+            const deltaTime = touchEndTime - touchStartTime;
+            
+            handleSwipe(deltaX, deltaY, deltaTime);
+        });
+        
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                case ' ':
+                    e.preventDefault();
+                    jump();
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    moveLeft();
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    moveRight();
+                    break;
+            }
+        });
+        
+        function moveLeft() {
+            if (player.lane > LANES.LEFT) {
+                player.lane--;
+                player.targetX = lanePositions[player.lane];
+            }
+        }
+        
+        function moveRight() {
+            if (player.lane < LANES.RIGHT) {
+                player.lane++;
+                player.targetX = lanePositions[player.lane];
+            }
+        }
+        
+        function jump() {
+            if (!player.jumping && gameRunning) {
+                player.jumping = true;
+                player.velocityY = player.jumpPower;
+            }
+        }
+        
+        // Draw animated player
+        function drawPlayer() {
+            // Smooth lane movement
+            if (player.x < player.targetX) {
+                player.x = Math.min(player.x + player.moveSpeed, player.targetX);
+            } else if (player.x > player.targetX) {
+                player.x = Math.max(player.x - player.moveSpeed, player.targetX);
+            }
+            
+            ctx.save();
+            ctx.translate(player.x + player.width/2, player.y + player.height/2);
+            if (player.jumping) {
+                ctx.rotate(Math.sin(frameCount * 0.3) * 0.15);
+            }
+            ctx.translate(-(player.x + player.width/2), -(player.y + player.height/2));
+            
+            // Shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.ellipse(player.x + player.width/2, player.y + player.height + 8, 28, 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Glow effect when combo active
+            if (combo > 0) {
+                ctx.shadowBlur = 25;
+                ctx.shadowColor = '#FFD700';
+            }
+            
+            // Body with slight lean forward when running
+            const leanAngle = player.jumping ? 0 : 0.05;
+            ctx.save();
+            ctx.translate(player.x + player.width/2, player.y + 40);
+            ctx.rotate(leanAngle);
+            ctx.translate(-(player.x + player.width/2), -(player.y + 40));
+            
+            const gradient = ctx.createLinearGradient(player.x, player.y, player.x, player.y + player.height);
+            gradient.addColorStop(0, '#FF4444');
+            gradient.addColorStop(1, '#CC0000');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(player.x + 5, player.y + 20, player.width - 10, player.height - 20);
+            ctx.restore();
+            
+            // Running animation variables (faster and more exaggerated)
+            const runCycle = Math.sin(frameCount * 0.35);
+            const armSwing = runCycle * 15;
+            const legSwing = runCycle * 15;
+            
+            // Arms with powerful running animation
+            ctx.fillStyle = '#FFD700';
+            ctx.save();
+            // Left arm swings forward and back
+            ctx.translate(player.x - 4, player.y + 25);
+            ctx.rotate(runCycle * 0.4);
+            ctx.fillRect(-6, 0, 12, 22);
+            ctx.restore();
+            
+            // Right arm swings opposite
+            ctx.save();
+            ctx.translate(player.x + player.width + 4, player.y + 25);
+            ctx.rotate(-runCycle * 0.4);
+            ctx.fillRect(-6, 0, 12, 22);
+            ctx.restore();
+            
+            // Legs with dynamic running animation
+            ctx.fillStyle = '#9ACD32';
+            const legExtend = Math.abs(legSwing);
+            
+            // Left leg
+            ctx.save();
+            ctx.translate(player.x + 18, player.y + player.height);
+            ctx.rotate(runCycle * 0.3);
+            ctx.fillRect(-6, 0, 13, 20);
+            ctx.restore();
+            
+            // Right leg (opposite movement)
+            ctx.save();
+            ctx.translate(player.x + 31, player.y + player.height);
+            ctx.rotate(-runCycle * 0.3);
+            ctx.fillRect(-6, 0, 13, 20);
+            ctx.restore();
+            
+            // Head with energetic bob
+            const headBob = Math.abs(Math.sin(frameCount * 0.35)) * 4;
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2, player.y + 10 - headBob, 20, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Face with determined expression
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2 - 7, player.y + 6 - headBob, 3, 0, Math.PI * 2);
+            ctx.arc(player.x + player.width/2 + 7, player.y + 6 - headBob, 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Determined smile
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(player.x + player.width/2, player.y + 13 - headBob, 9, 0.1, Math.PI - 0.1);
+            ctx.stroke();
+            
+            // Speed lines behind player when running fast
+            if (!player.jumping) {
+                ctx.strokeStyle = 'rgba(255, 68, 68, 0.4)';
+                ctx.lineWidth = 2;
+                for (let i = 0; i < 3; i++) {
+                    const lineOffset = (frameCount * 2 + i * 10) % 30;
+                    ctx.beginPath();
+                    ctx.moveTo(player.x - 15 - lineOffset, player.y + 30 + i * 10);
+                    ctx.lineTo(player.x - 25 - lineOffset, player.y + 30 + i * 10);
+                    ctx.stroke();
+                }
+            }
+            
+            ctx.shadowBlur = 0;
+            ctx.restore();
+        }
+        
+        // Draw epic train
+        function drawTrain(train) {
+            const x = lanePositions[train.lane];
+            
+            // Train shake/vibration effect for realism
+            const shake = Math.sin(frameCount * 0.5 + train.y * 0.1) * 2;
+            const bob = Math.sin(frameCount * 0.3 + train.y * 0.05) * 1.5;
+            
+            ctx.save();
+            ctx.translate(shake, bob);
+            
+            const gradient = ctx.createLinearGradient(x - 40, train.y, x + 40, train.y);
+            gradient.addColorStop(0, '#8B0000');
+            gradient.addColorStop(0.5, '#DC143C');
+            gradient.addColorStop(1, '#8B0000');
+            
+            // Shadow with motion
+            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            ctx.fillRect(x - 35, train.y + 85, 70, 12);
+            
+            // Main body
+            ctx.fillStyle = gradient;
+            ctx.fillRect(x - 40, train.y, 80, 80);
+            
+            // Animated shine effect
+            const shinePos = (frameCount * 3 + train.y) % 100;
+            ctx.fillStyle = `rgba(255,255,255,${0.2 + Math.sin(frameCount * 0.1) * 0.1})`;
+            ctx.fillRect(x - 40 + shinePos - 20, train.y, 30, 80);
+            
+            // Front with slight glow
+            ctx.fillStyle = '#2C1810';
+            ctx.fillRect(x - 40, train.y, 20, 80);
+            
+            // Headlight glow effect
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = '#FFFF00';
+            ctx.fillStyle = '#FFFF00';
+            ctx.beginPath();
+            ctx.arc(x - 30, train.y + 15, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            
+            // Window glow (pulsing)
+            const windowGlow = 15 + Math.sin(frameCount * 0.15) * 5;
+            ctx.shadowBlur = windowGlow;
+            ctx.shadowColor = '#4FC3F7';
+            ctx.fillStyle = '#4FC3F7';
+            ctx.fillRect(x - 15, train.y + 15, 30, 38);
+            ctx.shadowBlur = 0;
+            
+            // Window frame
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(x - 18, train.y + 12, 36, 44);
+            
+            // Door
+            ctx.fillStyle = '#37474F';
+            ctx.fillRect(x + 10, train.y + 12, 28, 60);
+            
+            // Door window
+            ctx.fillStyle = '#1976D2';
+            ctx.fillRect(x + 15, train.y + 22, 18, 28);
+            
+            // Warning lights on top (blinking)
+            const blinkOn = Math.floor(frameCount / 10) % 2 === 0;
+            if (blinkOn) {
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = '#FF0000';
+                ctx.fillStyle = '#FF0000';
+                ctx.beginPath();
+                ctx.arc(x - 25, train.y - 5, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+            
+            ctx.restore();
+            
+            // Wheels with super fast spinning animation
+            const wheelY = train.y + 80;
+            for (let wx of [x - 20, x + 20]) {
+                // Outer wheel with motion blur
+                ctx.fillStyle = '#333';
+                ctx.beginPath();
+                ctx.arc(wx, wheelY, 14, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Inner wheel
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(wx, wheelY, 12, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Super fast spinning spokes
+                const angle = (frameCount * 0.8 + train.y * 0.15) % (Math.PI * 2);
+                ctx.strokeStyle = '#888';
+                ctx.lineWidth = 3;
+                
+                // Draw 6 spokes for intense rotation effect
+                for (let i = 0; i < 6; i++) {
+                    const spokeAngle = angle + (i * Math.PI / 3);
+                    ctx.beginPath();
+                    ctx.moveTo(wx, wheelY);
+                    ctx.lineTo(
+                        wx + Math.cos(spokeAngle) * 10,
+                        wheelY + Math.sin(spokeAngle) * 10
+                    );
+                    ctx.stroke();
+                }
+                
+                // Blur effect around spinning wheel
+                ctx.strokeStyle = 'rgba(136, 136, 136, 0.3)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(wx, wheelY, 15, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // Center hub
+                ctx.fillStyle = '#666';
+                ctx.beginPath();
+                ctx.arc(wx, wheelY, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Intense motion blur effect (multiple speed lines)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 5; i++) {
+                ctx.beginPath();
+                ctx.moveTo(x - 50 - i * 8, train.y + 25 + i * 12);
+                ctx.lineTo(x - 70 - i * 8, train.y + 25 + i * 12);
+                ctx.stroke();
+            }
+            
+            // Exhaust smoke trail
+            if (frameCount % 3 === 0) {
+                particles.push(new Particle(x - 45, train.y + 10, '#999'));
+            }
+            
+            // Speed particles flying off
+            if (frameCount % 2 === 0) {
+                particles.push(new Particle(x - 40, train.y + Math.random() * 80, 'rgba(200, 200, 255, 0.6)'));
+            }
+        }
+        
+        // Draw shiny Robux
+        function drawRobux(coin) {
+            const x = lanePositions[coin.lane];
+            const centerX = x;
+            const centerY = coin.y;
+            const radius = 25;
+            const rotation = (frameCount * 0.15) % (Math.PI * 2);
+            
+            // Glow
+            ctx.shadowBlur = 30;
+            ctx.shadowColor = '#FFD700';
+            
+            // Outer hexagon
+            const outerGradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
+            outerGradient.addColorStop(0, '#FFD700');
+            outerGradient.addColorStop(0.7, '#D4AF37');
+            outerGradient.addColorStop(1, '#B8860B');
+            
+            ctx.fillStyle = outerGradient;
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                const angle = (Math.PI / 3) * i + rotation;
+                const px = centerX + radius * Math.cos(angle);
+                const py = centerY + radius * Math.sin(angle);
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.strokeStyle = '#B8860B';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            
+            // Inner hexagon
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                const angle = (Math.PI / 3) * i + rotation;
+                const px = centerX + (radius * 0.6) * Math.cos(angle);
+                const py = centerY + (radius * 0.6) * Math.sin(angle);
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            
+            // Center square
+            const squareSize = 18;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.fillRect(centerX - squareSize/2, centerY - squareSize/2, squareSize, squareSize);
+            
+            // R letter
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 28px Arial Black';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('R', centerX, centerY);
+        }
+        
+        // Draw power-ups
+        function drawPowerUp(powerUp) {
+            const x = lanePositions[powerUp.lane];
+            const centerX = x;
+            const centerY = powerUp.y;
+            const pulse = Math.sin(frameCount * 0.2) * 3;
+            const size = 35 + pulse;
+            
+            if (powerUp.type === 'speed') {
+                // Speed boost - Lightning bolt
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = '#00FFFF';
+                
+                // Glowing circle background
+                const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, size);
+                gradient.addColorStop(0, '#00FFFF');
+                gradient.addColorStop(0.5, '#0088FF');
+                gradient.addColorStop(1, '#0044AA');
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Lightning bolt symbol
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#FFFF00';
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY - 20);
+                ctx.lineTo(centerX - 8, centerY);
+                ctx.lineTo(centerX + 5, centerY);
+                ctx.lineTo(centerX, centerY + 20);
+                ctx.lineTo(centerX + 8, centerY);
+                ctx.lineTo(centerX - 5, centerY);
+                ctx.closePath();
+                ctx.fill();
+                
+                // Sparkles
+                ctx.fillStyle = '#FFFFFF';
+                for (let i = 0; i < 3; i++) {
+                    const angle = (frameCount * 0.1 + i * Math.PI * 2 / 3);
+                    const sparkX = centerX + Math.cos(angle) * (size + 5);
+                    const sparkY = centerY + Math.sin(angle) * (size + 5);
+                    ctx.beginPath();
+                    ctx.arc(sparkX, sparkY, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+            } else if (powerUp.type === 'shield') {
+                // Shield power-up
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = '#00FF00';
+                
+                // Glowing circle background
+                const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, size);
+                gradient.addColorStop(0, '#00FF00');
+                gradient.addColorStop(0.5, '#00AA00');
+                gradient.addColorStop(1, '#006600');
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Shield symbol
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = '#FFFF00';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY - 18);
+                ctx.lineTo(centerX - 15, centerY - 10);
+                ctx.lineTo(centerX - 15, centerY + 8);
+                ctx.lineTo(centerX, centerY + 18);
+                ctx.lineTo(centerX + 15, centerY + 8);
+                ctx.lineTo(centerX + 15, centerY - 10);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                
+                // Plus sign on shield
+                ctx.fillStyle = '#00AA00';
+                ctx.fillRect(centerX - 2, centerY - 8, 4, 16);
+                ctx.fillRect(centerX - 8, centerY - 2, 16, 4);
+            }
+            
+            ctx.shadowBlur = 0;
+        }
+        
+        // Draw track
+        function drawTrack() {
+            // Sky gradient
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, 400);
+            skyGradient.addColorStop(0, '#87CEEB');
+            skyGradient.addColorStop(0.5, '#4A90E2');
+            skyGradient.addColorStop(1, '#2C5F8D');
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, 600, 400);
+            
+            // Ground perspective
+            const groundGradient = ctx.createLinearGradient(0, 400, 0, 800);
+            groundGradient.addColorStop(0, '#7C8F7C');
+            groundGradient.addColorStop(1, '#4A5F4A');
+            ctx.fillStyle = groundGradient;
+            ctx.fillRect(0, 400, 600, 400);
+            
+            // Draw railway tracks with perspective
+            trackLines.forEach((line, i) => {
+                line.y += gameSpeed;
+                if (line.y > 800) {
+                    line.y = -50;
+                }
+                
+                const progress = (line.y + 50) / 850;
+                const width = 300 + (progress * 100);
+                const x = 300 - width / 2;
+                
+                // Track base
+                ctx.fillStyle = `rgba(60, 60, 60, ${0.3 + progress * 0.4})`;
+                ctx.fillRect(x, line.y, width, 8);
+                
+                // Lane dividers
+                ctx.strokeStyle = `rgba(255, 215, 0, ${0.4 + progress * 0.6})`;
+                ctx.lineWidth = 3;
+                ctx.setLineDash([20, 15]);
+                
+                const lane1X = x + width * 0.33;
+                const lane2X = x + width * 0.66;
+                
+                ctx.beginPath();
+                ctx.moveTo(lane1X, line.y);
+                ctx.lineTo(lane1X, line.y + 8);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(lane2X, line.y);
+                ctx.lineTo(lane2X, line.y + 8);
+                ctx.stroke();
+                
+                ctx.setLineDash([]);
+            });
+        }
+        
+        // Update game
+        function update() {
+            if (!gameRunning) return;
+            
+            frameCount++;
+            score++;
+            
+            if (frameCount % 600 === 0) {
+                gameSpeed += 0.5;
+            }
+            
+            // Update player
+            if (player.jumping) {
+                player.velocityY += player.gravity;
+                player.y += player.velocityY;
+                
+                if (player.y >= 580) {
+                    player.y = 580;
+                    player.jumping = false;
+                    player.velocityY = 0;
+                }
+            }
+            
+            // Update combo timer
+            if (comboTimer > 0) {
+                comboTimer--;
+            } else if (combo > 0) {
+                combo = 0;
+                document.getElementById('combo').classList.remove('show');
+            }
+            
+            // Spawn trains (randomly in lanes)
+            if (frameCount % 90 === 0) {
+                trains.push({
+                    lane: Math.floor(Math.random() * 3),
+                    y: -100
+                });
+            }
+            
+            // Spawn Robux (in various lanes and heights)
+            if (frameCount % 50 === 0) {
+                const lane = Math.floor(Math.random() * 3);
+                const heights = [-50, -120, -190];
+                robuxCoins.push({
+                    lane: lane,
+                    y: heights[Math.floor(Math.random() * heights.length)]
+                });
+            }
+            
+            // Update trains (TRAINS MOVE 3X FASTER!)
+            trains = trains.filter(train => {
+                train.y += gameSpeed * 3;
+                
+                // Check collision
+                const trainX = lanePositions[train.lane];
+                const playerCenterX = player.x + player.width/2;
+                
+                if (Math.abs(playerCenterX - trainX) < 40 &&
+                    player.y < train.y + 80 &&
+                    player.y + player.height > train.y) {
+                    gameOver();
+                }
+                
+                return train.y < 850;
+            });
+            
+            // Update Robux
+            robuxCoins = robuxCoins.filter(coin => {
+                coin.y += gameSpeed;
+                
+                // Check collection
+                const coinX = lanePositions[coin.lane];
+                const playerCenterX = player.x + player.width/2;
+                
+                if (Math.abs(playerCenterX - coinX) < 45 &&
+                    player.y < coin.y + 25 &&
+                    player.y + player.height > coin.y - 25) {
+                    
+                    robuxCollected++;
+                    combo++;
+                    maxCombo = Math.max(maxCombo, combo);
+                    comboTimer = 120;
+                    score += 100 * combo;
+                    
+                    // Particles
+                    for (let i = 0; i < 20; i++) {
+                        particles.push(new Particle(coinX, coin.y, '#FFD700'));
+                    }
+                    
+                    document.getElementById('combo').classList.add('show');
+                    document.getElementById('combo').textContent = combo > 1 ? `COMBO x${combo}! 🔥` : 'NICE! ⭐';
+                    
+                    return false;
+                }
+                
+                return coin.y < 850;
+            });
+            
+            // Update particles
+            particles = particles.filter(p => {
+                p.update();
+                return p.life > 0;
+            });
+        }
+        
+        // Draw everything
+        function draw() {
+            drawTrack();
+            
+            // Draw particles behind
+            particles.forEach(p => p.draw());
+            
+            // Draw game objects (back to front)
+            trains.forEach(train => drawTrain(train));
+            robuxCoins.forEach(coin => drawRobux(coin));
+            drawPlayer();
+            
+            // Update UI
+            document.getElementById('score').innerHTML = `⭐ ${score} | 💰 ${robuxCollected} | 🔥 ${combo}x`;
+        }
+        
+        // Game loop
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Game over
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = `Score: ${score}`;
+            document.getElementById('finalRobux').textContent = `R Coins: ${robuxCollected}`;
+            document.getElementById('bestCombo').textContent = `Best Combo: ${maxCombo}x`;
+            document.getElementById('gameOver').classList.add('show');
+            document.getElementById('instructions').style.display = 'none';
+        }
+        
+        // Restart
+        function restart() {
+            gameRunning = true;
+            score = 0;
+            robuxCollected = 0;
+            gameSpeed = 8;
+            frameCount = 0;
+            combo = 0;
+            maxCombo = 0;
+            comboTimer = 0;
+            player.lane = LANES.CENTER;
+            player.targetX = lanePositions[LANES.CENTER];
+            player.x = lanePositions[LANES.CENTER];
+            player.y = 580;
+            player.velocityY = 0;
+            player.jumping = false;
+            trains = [];
+            robuxCoins = [];
+            particles = [];
+            document.getElementById('gameOver').classList.remove('show');
+            document.getElementById('instructions').style.display = 'block';
+        }
+        
+        document.getElementById('restartBtn').addEventListener('click', restart);
+        
+        // Initialize ads
+        (adsbygoogle = window.adsbygoogle || []).push({});
+        
+        // Start
+        gameLoop();
+    </script>
+</body>
+</html>
